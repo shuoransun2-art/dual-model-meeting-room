@@ -1,5 +1,9 @@
 # 双模会议室 · Dual Model Meeting Room
 
+![27 秒会议室演示。GPT 和 Gemini 根据合成试跑表各自回答、交叉互评。用户中途加上 120 MB 的内存上限后，两边重新选择方案 B。](docs/media/meeting-demo.gif)
+
+**27 秒演示** · 真实双模型调用，使用合成数据，等待已压缩。 [观看 MP4](docs/media/meeting-demo.mp4)
+
 在一个窗口请 GPT 和 Gemini 讨论同一份材料。两边先并行独答，再各读对方原话互评一次。你可以中途插话、点名单方、切换模型，或展开回复下方的「调用详情」核对模型和耗时。
 
 A local-first meeting room for GPT and Gemini on macOS. Models answer independently in parallel, then review each other's replies. You can interrupt, attach files, and inspect model receipts from one timeline.
