@@ -1,0 +1,13 @@
+/data/
+/.venv/
+/dist/
+/verification/
+*.app/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+*.log
+/.app-build.*/

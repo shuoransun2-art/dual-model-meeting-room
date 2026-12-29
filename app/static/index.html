@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT × Gemini 会议室</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body data-room-token="__ROOM_SESSION_TOKEN__">
+  <div class="app-shell" id="app-shell">
+    <!-- Collapsible Left Sidebar: ONLY New Meeting & History -->
+    <aside class="sidebar" id="sidebar" aria-label="会议历史">
+      <div class="sidebar-head">
+        <button class="btn-new-meeting" id="btn-new-meeting" type="button">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span>新建会议</span>
+        </button>
+        <button class="icon-btn sidebar-close-btn" id="btn-collapse-sidebar" type="button" title="收起侧栏" aria-label="收起侧栏">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="history-list" id="history-list" role="list"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-pane">
+      <!-- Top Bar: Sidebar Toggle, Title, and Two Independent Model Selectors -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="btn-toggle-sidebar" type="button" title="展开或收起会议列表" aria-label="展开或收起会议列表">
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+          <input class="meeting-title-input" id="meeting-title-input" type="text" value="新会议" aria-label="当前会议标题" maxlength="80">
+        </div>
+
+        <div class="topbar-selectors">
+          <div class="model-picker-wrap" id="picker-wrap-gpt">
+            <button class="model-pill model-pill-gpt" id="btn-picker-gpt" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="pill-brand">GPT</span>
+              <span class="pill-model-name" id="label-gpt-model">加载中…</span>
+              <span class="status-dot dot-slate" id="dot-gpt-status" title="状态"></span>
+              <span class="pill-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="model-popover" id="popover-gpt" hidden></div>
+          </div>
+
+          <div class="model-picker-wrap" id="picker-wrap-gemini">
+            <button class="model-pill model-pill-gemini" id="btn-picker-gemini" type="button" aria-haspopup="true" aria-expanded="false">
+              <span class="pill-brand">Gemini</span>
+              <span class="pill-model-name" id="label-gemini-model">加载中…</span>
+              <span class="status-dot dot-slate" id="dot-gemini-status" title="状态"></span>
+              <span class="pill-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="model-popover" id="popover-gemini" hidden></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Reading Timeline -->
+      <main class="timeline-scroll" id="timeline-scroll">
+        <div class="reading-column" id="reading-column">
+          <div class="empty-room" id="empty-room">
+            <p class="empty-eyebrow">本机双模型讨论室</p>
+            <p class="empty-lead">输入问题，或把图片、文档、表格直接拖进来。双方将基于同一份材料独立作答，再互读原话进行一次互评。</p>
+            <p class="empty-sub">独立会话运行，不会自动同步至 ChatGPT 或 Gemini 网页聊天记录，也不自动消耗额度。</p>
+          </div>
+          <div class="messages-list" id="messages-list"></div>
+        </div>
+        <button class="scroll-bottom-btn" id="btn-scroll-bottom" type="button" hidden>回到底部 ↓</button>
+      </main>
+
+      <!-- Drop Overlay -->
+      <div class="drop-overlay" id="drop-overlay" hidden>
+        <div class="drop-overlay-box">松开即可添加至本场会议（支持图片、PDF、TXT/MD、CSV/TSV、DOCX、XLSX）</div>
+      </div>
+
+      <!-- Fixed Bottom Composer -->
+      <footer class="composer-shell">
+        <div class="composer-inner">
+          <!-- Quoted messages strip -->
+          <div class="quote-strip" id="quote-strip" hidden></div>
+
+          <!-- Attachments strip -->
+          <div class="attachments-strip" id="attachments-strip" hidden></div>
+
+          <!-- Pre-send disclosure & mode selector row -->
+          <div class="composer-meta-row">
+            <div class="mode-segmented" id="mode-segmented" role="radiogroup" aria-label="发言模式">
+              <button type="button" class="mode-btn active" data-mode="discuss">共同讨论</button>
+              <button type="button" class="mode-btn" data-mode="quick">快速回答</button>
+              <button type="button" class="mode-btn" data-mode="only_gpt">只问 GPT</button>
+              <button type="button" class="mode-btn" data-mode="only_gemini">只问 Gemini</button>
+            </div>
+            <div class="dispatch-info">
+              <span class="dispatch-summary" id="dispatch-summary">发给 GPT 与 Gemini · 首答到齐后自动互评 1 次</span>
+              <button type="button" class="link-btn" id="btn-preview-materials">发送前核对</button>
+            </div>
+          </div>
+
+          <div class="shared-notice-bar" id="shared-notice-bar" hidden></div>
+
+          <!-- Soft-Pause Banner -->
+          <div class="paused-banner" id="paused-banner" hidden>
+            <div class="paused-banner-text">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="3.5" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/>
+                <rect x="9.3" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/>
+              </svg>
+              <span id="paused-banner-msg">讨论已暂停：当前正在生成的回复会继续完成，暂不开始下一轮。</span>
+            </div>
+            <button type="button" class="btn-resume-inline" id="btn-resume-banner">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4.5 2.8L13 8l-8.5 5.2V2.8z" fill="currentColor"/>
+              </svg>
+              <span>恢复讨论</span>
+            </button>
+          </div>
+
+          <!-- Input box -->
+          <div class="composer-box" id="composer-box">
+            <textarea
+              id="composer-input"
+              rows="2"
+              placeholder="输入讨论问题、直接粘贴截图，或拖入多份文件…（Enter 发送，Shift+Enter 换行）"
+              aria-label="讨论输入框"
+            ></textarea>
+            <div class="composer-actions">
+              <div class="composer-actions-left">
+                <input type="file" id="file-input" multiple hidden accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,.markdown,.csv,.tsv,.docx,.xlsx">
+                <button type="button" class="subtle-btn" id="btn-attach-file" title="添加附件（支持多选）">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M11.5 4.8L6.1 10.2a1.7 1.7 0 102.4 2.4l6-6a3.1 3.1 0 10-4.4-4.4l-6.3 6.3a4.5 4.5 0 006.4 6.4l5.4-5.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span>添加文件</span>
+                </button>
+                <span class="service-hint">资料默认留在本机；发送时仅将选中内容发往对应模型服务</span>
+              </div>
+              <div class="composer-actions-right">
+                <button type="button" class="btn-pause-next" id="btn-pause-discussion" title="不打断正在生成的回复，但本轮结束后暂不开始下一轮讨论">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="3.5" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/>
+                    <rect x="9.3" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/>
+                  </svg>
+                  <span>暂停下一轮</span>
+                </button>
+                <button type="button" class="btn-resume-inline" id="btn-resume-discussion" hidden title="一键接续之前暂停的讨论">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M4.5 2.8L13 8l-8.5 5.2V2.8z" fill="currentColor"/>
+                  </svg>
+                  <span>恢复讨论</span>
+                </button>
+                <button type="button" class="btn-danger-outline" id="btn-stop-active" hidden title="立即中止当前在途生成">立即停止</button>
+                <button type="button" class="btn-amber-outline" id="btn-interrupt-reask" hidden title="取消在途任务、保留已显示片段并用新内容重开">打断并重问</button>
+                <button type="button" class="btn-primary-send" id="btn-send">发送</button>
+              </div>
+            </div>
+          </div>
+          <div class="composer-error" id="composer-error" role="alert" hidden></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal for Source Excerpt / Pre-send Preview / Receipt -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h3 id="modal-title">详情</h3>
+        <button type="button" class="icon-btn" id="btn-close-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
